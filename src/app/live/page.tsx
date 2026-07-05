@@ -262,7 +262,7 @@ export default function LivePage() {
           <p className="text-5xl mb-4">📡</p>
           <h3 className="text-lg font-bold mb-2">暂无实时数据</h3>
           <p className="text-slate-500 text-sm max-w-md mx-auto">
-            当前使用模拟数据演示。接入 ESPN API 或 football-data.org 即可获取真实比分。
+            比赛数据加载失败，请刷新页面重试。
           </p>
         </div>
       )}
@@ -270,8 +270,9 @@ export default function LivePage() {
       {/* Footnote */}
       <div className="mt-8 p-4 rounded-xl bg-white/[0.02] border border-white/5 text-xs text-slate-500">
         <p className="font-bold mb-1">📡 数据来源</p>
-        <p>当前为模拟数据。上线后接入 ESPN API 或 football-data.org 获取实时比分。</p>
-        <p className="mt-1">设置 <code className="text-[#00E599]">FOOTBALL_DATA_API_KEY</code> 环境变量即可启用真实数据。</p>
+        <p>32强 + 16强部分场次为真实赛果（来源：FIFA.com / AS.com / ESPN）。</p>
+        <p>其余场次及未来轮次为 Elo 评分 + Dixon-Coles Poisson 模型预测，仅供娱乐参考，不构成博彩建议。</p>
+        <p className="mt-1">接入 <code className="text-[#00E599]">FOOTBALL_DATA_API_KEY</code> 可获取实时比分推送。</p>
       </div>
     </main>
   );
