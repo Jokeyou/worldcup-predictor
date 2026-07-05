@@ -83,7 +83,18 @@ export function LiveMatchCard({ match }: LiveMatchCardProps) {
             </span>
           )}
           {isFinished && (
-            <span className="text-xs text-slate-500">已结束</span>
+            <span className="text-xs text-slate-500 flex items-center gap-1">
+              已结束 · {new Date(match.date).toLocaleDateString('zh-CN', {
+                month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+              })}
+            </span>
+          )}
+          {isHalftime && (
+            <span className="text-xs text-amber-400 flex items-center gap-1">
+              中场 · {new Date(match.date).toLocaleDateString('zh-CN', {
+                month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+              })}
+            </span>
           )}
           {match.status === 'scheduled' && (
             <span className="text-xs text-slate-500 flex items-center gap-1">
