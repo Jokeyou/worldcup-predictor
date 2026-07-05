@@ -13,17 +13,19 @@ export function Hero() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const stored = sessionStorage.getItem('hero_sim');
-    if (stored) {
-      setSim(JSON.parse(stored));
-      setLoading(false);
-      return;
-    }
-
-    const result = runTournamentSimulation((pct) => setProgress(pct));
-    setSim(result);
-    sessionStorage.setItem('hero_sim', JSON.stringify(result));
-    setLoading(false);
+    // Use precomputed simulation data (consistent with bracket page & API)
+    fetch('/data/simulation.json')
+      .then(r => r.json())
+      .then(data => {
+        setSim(data);
+        setLoading(false);
+      })
+      .catch(() => {
+        // Fallback: run fresh simulation
+        const result = runTournamentSimulation((pct) => setProgress(pct));
+        setSim(result);
+        setLoading(false);
+      });
   }, []);
 
   const contenders = useMemo(() => (sim ? getTopContenders(sim, 8) : []), [sim]);

@@ -35,16 +35,19 @@ export function BracketView() {
   const [selectedMatch, setSelectedMatch] = useState<SelectedMatch | null>(null);
 
   useEffect(() => {
-    const stored = sessionStorage.getItem('bracket_sim');
-    if (stored) {
-      setSim(JSON.parse(stored));
-      setLoading(false);
-      return;
-    }
-    const result = runTournamentSimulation((pct) => setProgress(pct));
-    setSim(result);
-    sessionStorage.setItem('bracket_sim', JSON.stringify(result));
-    setLoading(false);
+    // Use precomputed simulation data for consistent results across all pages
+    fetch('/data/simulation.json')
+      .then(r => r.json())
+      .then(data => {
+        setSim(data);
+        setLoading(false);
+      })
+      .catch(() => {
+        // Fallback: run fresh simulation (rare)
+        const result = runTournamentSimulation((pct) => setProgress(pct));
+        setSim(result);
+        setLoading(false);
+      });
   }, []);
 
   // Map round index to probability key

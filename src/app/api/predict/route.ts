@@ -1,21 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { runTournamentSimulation, predictMatch, getTopContenders } from '@/lib/prediction/simulation';
+import { predictMatch, getTopContenders } from '@/lib/prediction/simulation';
 import { getTeam } from '@/lib/data/teams';
+import { readFileSync, existsSync } from 'fs';
+import { join } from 'path';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-// Cache simulation in memory (5 minute TTL)
+// Load precomputed simulation (generated at build time by scripts/precompute.mjs)
 let cachedSim: any = null;
-let cacheTime = 0;
 
-function getCachedSim() {
-  const now = Date.now();
-  if (cachedSim && now - cacheTime < 5 * 60 * 1000) {
-    return cachedSim;
-  }
-  cachedSim = runTournamentSimulation();
-  cacheTime = now;
+function loadPrecomputed() {
+  if (cachedSim) return cachedSim;
+  try {
+    const path = join(process.cwd(), 'public', 'data', 'simulation.json');
+    if (existsSync(path)) {
+      cachedSim = JSON.parse(readFileSync(path, 'utf-8'));
+    }
+  } catch {}
   return cachedSim;
 }
 
@@ -26,33 +28,40 @@ export async function GET(req: NextRequest) {
   const awayTeam = searchParams.get('away');
 
   try {
-    // Single match prediction
+    // Single match prediction (deterministic — uses Elo-based Poisson model)
     if (type === 'match' && homeTeam && awayTeam) {
       const pred = predictMatch(homeTeam, awayTeam);
       return NextResponse.json({
         success: true,
         prediction: pred,
-        teams: {
-          home: getTeam(homeTeam),
-          away: getTeam(awayTeam),
-        },
+        teams: { home: getTeam(homeTeam), away: getTeam(awayTeam) },
       });
     }
 
-    // Tournament simulation
-    const sim = getCachedSim();
-    const contenders = getTopContenders(sim, 16);
+    // Tournament simulation — reads from PRE-COMPUTED data (consistent across all pages)
+    const sim = loadPrecomputed();
 
+    if (sim) {
+      return NextResponse.json({
+        success: true,
+        ...sim,
+        source: 'precomputed',
+      });
+    }
+
+    // Fallback: run fresh simulation (should rarely happen)
+    const { runTournamentSimulation } = await import('@/lib/prediction/simulation');
+    const fresh = runTournamentSimulation();
     return NextResponse.json({
       success: true,
-      simulations: sim.simulations,
-      championProbs: sim.championProbs,
-      finalProbs: sim.finalProbs,
-      semiFinalProbs: sim.semiFinalProbs,
-      quarterFinalProbs: sim.quarterFinalProbs,
-      roundOf16Probs: sim.roundOf16Probs,
-      topContenders: contenders,
-      cached: Date.now() - cacheTime < 5 * 60 * 1000,
+      simulations: fresh.simulations,
+      championProbs: fresh.championProbs,
+      finalProbs: fresh.finalProbs,
+      semiFinalProbs: fresh.semiFinalProbs,
+      quarterFinalProbs: fresh.quarterFinalProbs,
+      roundOf16Probs: fresh.roundOf16Probs,
+      topContenders: getTopContenders(fresh, 16),
+      source: 'live',
     });
   } catch (err: any) {
     return NextResponse.json(
