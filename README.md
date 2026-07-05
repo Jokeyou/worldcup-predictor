@@ -1,3 +1,7 @@
+<p align="right">
+  <b>🌐 <a href="./README.md">中文</a> | <a href="./README_EN.md">English</a></b>
+</p>
+
 <p align="center">
   <img src="https://img.shields.io/badge/World%20Cup-2026-gold?style=for-the-badge" alt="World Cup 2026" />
   <img src="https://img.shields.io/badge/Next.js-16-black?style=for-the-badge&logo=next.js" alt="Next.js 16" />
