@@ -4,17 +4,18 @@ import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { TEAMS, getTeam } from '@/lib/data/teams';
 import { runTournamentSimulation, getTopContenders, predictMatch } from '@/lib/prediction/simulation';
+import { REAL_RESULTS, R16_PAIRS } from '@/lib/data/results';
 import { formatProbability } from '@/lib/utils';
 import { detectUpset } from '@/lib/prediction/upset';
 import { UpsetAlertCard, BadgeChip } from '@/components/UpsetBadge';
-import { ChevronRight, Loader2, X } from 'lucide-react';
+import { ChevronRight, Loader2, X, CheckCircle, Clock } from 'lucide-react';
 import type { TournamentSimulation, MatchPrediction } from '@/lib/types';
 
 const ROUNDS = [
   { key: 'groupStage', label: '小组赛', matches: 72 },
   { key: 'roundOf32', label: '32强', matches: 16 },
   { key: 'roundOf16', label: '16强', matches: 8 },
-  { key: 'quarterFinal', label: '1/4决赛', matches: 4 },
+  { key: 'quarterFinal', label: '8强', matches: 4 },
   { key: 'semiFinal', label: '半决赛', matches: 2 },
   { key: 'final', label: '决赛', matches: 1 },
 ] as const;
@@ -156,6 +157,81 @@ export function BracketView() {
             </div>
           </motion.div>
         ))}
+      </div>
+
+      {/* === 真实 R16 对阵（已结束 + 待踢） === */}
+      <div className="card-glass p-5">
+        <h3 className="text-sm font-bold text-slate-300 mb-4 flex items-center gap-2">
+          📋 16强淘汰赛 · 真实对阵
+          <span className="text-xs text-slate-500 font-normal">已结束场次显示真实比分</span>
+        </h3>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {R16_PAIRS.map(([homeId, awayId]) => {
+            const home = getTeam(homeId);
+            const away = getTeam(awayId);
+            if (!home || !away) return null;
+
+            const realResult = REAL_RESULTS.find(r =>
+              r.stage === 'r16' &&
+              ((r.homeTeamId === homeId && r.awayTeamId === awayId) ||
+               (r.homeTeamId === awayId && r.awayTeamId === homeId))
+            );
+            const isFinished = !!realResult;
+            const pred = !isFinished ? predictMatch(homeId, awayId, 'round_of_16') : null;
+
+            return (
+              <div key={`${homeId}-${awayId}`}
+                className={`p-3 rounded-lg border text-center transition-all ${
+                  isFinished
+                    ? 'bg-emerald-500/5 border-emerald-500/20'
+                    : 'bg-white/5 border-white/10 hover:bg-white/[0.07]'
+                }`}
+              >
+                <div className="flex items-center justify-center gap-2 mb-2">
+                  {isFinished ? (
+                    <CheckCircle className="w-3 h-3 text-emerald-400" />
+                  ) : (
+                    <Clock className="w-3 h-3 text-slate-500" />
+                  )}
+                  <span className={`text-[10px] ${isFinished ? 'text-emerald-400' : 'text-slate-500'}`}>
+                    {isFinished ? '已结束' : '待踢'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <div className="flex flex-col items-center flex-1 gap-1">
+                    <span className="text-2xl">{home.flag}</span>
+                    <span className="text-xs font-bold">{home.nameCN}</span>
+                  </div>
+                  <div className="px-3">
+                    {isFinished ? (
+                      <span className="text-xl font-bold text-white tabular-nums">
+                        {realResult!.homeScore}-{realResult!.awayScore}
+                      </span>
+                    ) : (
+                      <div className="text-center">
+                        <span className="text-sm text-slate-500">VS</span>
+                        {pred && (
+                          <div className="text-[10px] text-slate-500 mt-0.5">
+                            {home.nameCN} {(pred.homeWinProb*100).toFixed(0)}%
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex flex-col items-center flex-1 gap-1">
+                    <span className="text-2xl">{away.flag}</span>
+                    <span className="text-xs font-bold">{away.nameCN}</span>
+                  </div>
+                </div>
+                {isFinished && (
+                  <div className="mt-2 text-[10px] text-emerald-400">
+                    胜者: {getTeam(realResult!.winner)?.nameCN} 晋级8强
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {/* === Round Selector === */}
@@ -529,7 +605,7 @@ function BracketTree({ sim, onMatchClick }: {
   const height = 520;
   const labelOffset = 60;
   const usableWidth = width - labelOffset;
-  const roundNames = ['32强', '16强', '1/4决赛', '半决赛', '决赛'];
+  const roundNames = ['32强', '16强', '8强', '半决赛', '决赛'];
   const rounds = 5;
   const roundWidth = usableWidth / rounds;
 

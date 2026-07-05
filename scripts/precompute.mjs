@@ -17,12 +17,12 @@ async function main() {
   const startTime = Date.now();
 
   // Dynamic import the TypeScript simulation module via tsx
-  const { runTournamentSimulation, getTopContenders } = await import(
+  const { runSimulationWithRealResults, getTopContenders } = await import(
     join(__dirname, '..', 'src', 'lib', 'prediction', 'simulation.ts')
   );
 
-  const result = runTournamentSimulation((pct) => {
-    if (pct % 10 === 0) process.stdout.write(`\r  Simulating... ${Math.round(pct)}%`);
+  const result = runSimulationWithRealResults((pct) => {
+    if (pct % 10 === 0) process.stdout.write(`\r  Simulating from R16... ${Math.round(pct)}%`);
   });
 
   const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);

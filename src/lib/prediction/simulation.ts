@@ -6,6 +6,7 @@
 import { TEAMS, GROUPS, getTeam } from '@/lib/data/teams';
 import { eloToExpectedGoals, eloWinExpectancy, updateElo } from '@/lib/prediction/elo';
 import { matchProbabilities, simulateMatchScore, dixonColesProb, poissonPMF, mostLikelyScore } from '@/lib/prediction/poisson';
+import { REAL_RESULTS, R16_PAIRS } from '@/lib/data/results';
 import type { MatchPrediction, TournamentSimulation, BracketRound, BracketMatch } from '@/lib/types';
 
 const SIMULATIONS = 20_000; // increased from 10k per data scientist recommendation
@@ -471,6 +472,149 @@ export function runTournamentSimulation(
   return {
     simulations: SIMULATIONS,
     ...state,
+    bracket: buildBracketTemplate(),
+  };
+}
+
+// ============================================================
+// 🏆 Simulation from Current Tournament State (Real Results)
+// ============================================================
+
+export function runSimulationWithRealResults(
+  onProgress?: (pct: number) => void
+): TournamentSimulation {
+  const state = initSimState();
+
+  // Track KO Elo dynamically
+  const koElo: Record<string, number> = {};
+  TEAMS.forEach(t => { koElo[t.id] = t.eloRating; });
+
+  for (let sim = 0; sim < SIMULATIONS; sim++) {
+    const r16Winners: string[] = [];
+
+    // R16: 8 matches — use real results where available, else simulate
+    for (const [homeId, awayId] of R16_PAIRS) {
+      // Check if real result exists
+      const realResult = REAL_RESULTS.find(
+        r => r.stage === 'r16' &&
+        ((r.homeTeamId === homeId && r.awayTeamId === awayId) ||
+         (r.homeTeamId === awayId && r.awayTeamId === homeId))
+      );
+
+      if (realResult) {
+        // Use real result
+        r16Winners.push(realResult.winner);
+        // Update Elo based on real score
+        const winnerId = realResult.winner;
+        const loserId = winnerId === homeId ? awayId : homeId;
+        const { newEloA, newEloB } = updateElo(
+          koElo[winnerId], koElo[loserId],
+          winnerId === homeId ? 1 : 0, 30
+        );
+        koElo[winnerId] = winnerId === homeId ? newEloA : newEloB;
+        koElo[loserId] = winnerId === homeId ? newEloB : newEloA;
+      } else {
+        // Simulate using Elo-based Dixon-Coles
+        const teamA = getTeam(homeId);
+        const teamB = getTeam(awayId);
+        if (!teamA || !teamB) continue;
+        const winner = simKnockoutMatch(
+          effectiveElo(teamA.id, koElo[teamA.id]),
+          effectiveElo(teamB.id, koElo[teamB.id])
+        );
+        const winningId = winner === 'home' ? teamA.id : teamB.id;
+        r16Winners.push(winningId);
+        const resultCode = winner === 'home' ? 1 : 0;
+        const loserId = winner === 'home' ? teamB.id : teamA.id;
+        const { newEloA, newEloB } = updateElo(
+          koElo[winningId], koElo[loserId], resultCode, 30
+        );
+        koElo[winningId] = winner === 'home' ? newEloA : newEloB;
+        koElo[loserId] = winner === 'home' ? newEloB : newEloA;
+      }
+    }
+
+    // Track R16 advancement
+    r16Winners.forEach(id => {
+      state.roundOf16Probs[id] = (state.roundOf16Probs[id] || 0) + 1;
+      state.quarterFinalProbs[id] = (state.quarterFinalProbs[id] || 0) + 1;
+    });
+
+    // Quarter-finals (4 matches) — simulate
+    const qfWinners: string[] = [];
+    for (let i = 0; i < r16Winners.length; i += 2) {
+      const idA = r16Winners[i];
+      const idB = r16Winners[i + 1];
+      if (!idA || !idB) continue;
+      const teamA = getTeam(idA);
+      const teamB = getTeam(idB);
+      if (!teamA || !teamB) continue;
+      const winner = simKnockoutMatch(
+        effectiveElo(teamA.id, koElo[teamA.id]),
+        effectiveElo(teamB.id, koElo[teamB.id])
+      );
+      qfWinners.push(winner === 'home' ? teamA.id : teamB.id);
+    }
+
+    qfWinners.forEach(id => {
+      state.semiFinalProbs[id] = (state.semiFinalProbs[id] || 0) + 1;
+    });
+
+    // Semi-finals
+    const sfWinners: string[] = [];
+    for (let i = 0; i < qfWinners.length; i += 2) {
+      const idA = qfWinners[i];
+      const idB = qfWinners[i + 1];
+      if (!idA || !idB) continue;
+      const teamA = getTeam(idA);
+      const teamB = getTeam(idB);
+      if (!teamA || !teamB) continue;
+      const winner = simKnockoutMatch(
+        effectiveElo(teamA.id, koElo[teamA.id]),
+        effectiveElo(teamB.id, koElo[teamB.id])
+      );
+      sfWinners.push(winner === 'home' ? teamA.id : teamB.id);
+    }
+
+    sfWinners.forEach(id => {
+      state.finalProbs[id] = (state.finalProbs[id] || 0) + 1;
+    });
+
+    // Final
+    if (sfWinners.length >= 2) {
+      const teamA = getTeam(sfWinners[0]);
+      const teamB = getTeam(sfWinners[1]);
+      if (teamA && teamB) {
+        const winner = simKnockoutMatch(
+          effectiveElo(teamA.id, koElo[teamA.id]),
+          effectiveElo(teamB.id, koElo[teamB.id])
+        );
+        const champion = winner === 'home' ? teamA.id : teamB.id;
+        state.championProbs[champion] = (state.championProbs[champion] || 0) + 1;
+      }
+    }
+
+    if (onProgress && sim % 200 === 0) {
+      onProgress((sim / SIMULATIONS) * 100);
+    }
+  }
+
+  // Normalize
+  const norm = (obj: Record<string, number>) => {
+    for (const key of Object.keys(obj)) {
+      obj[key] = obj[key] / SIMULATIONS;
+    }
+  };
+  norm(state.championProbs);
+  norm(state.finalProbs);
+  norm(state.semiFinalProbs);
+  norm(state.quarterFinalProbs);
+  norm(state.roundOf16Probs);
+
+  return {
+    simulations: SIMULATIONS,
+    ...state,
+    groupStageProbs: state.roundOf16Probs, // for compatibility
     bracket: buildBracketTemplate(),
   };
 }

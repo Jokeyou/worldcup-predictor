@@ -158,7 +158,7 @@ function generateMatchData(): LiveMatchData[] {
 
 export default function LivePage() {
   const [matches, setMatches] = useState<LiveMatchData[]>([]);
-  const [lastUpdate, setLastUpdate] = useState<Date>(new Date());
+  const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
   const [polling, setPolling] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -226,7 +226,7 @@ export default function LivePage() {
 
       {/* Status bar */}
       <div className="flex items-center gap-4 mb-6 text-xs text-slate-500">
-        <span>上次更新: {lastUpdate.toLocaleTimeString('zh-CN')}</span>
+        <span>上次更新: {lastUpdate ? lastUpdate.toLocaleTimeString('zh-CN') : '加载中…'}</span>
         {polling && (
           <span className="flex items-center gap-1">
             <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />

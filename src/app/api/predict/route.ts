@@ -49,9 +49,9 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // Fallback: run fresh simulation (should rarely happen)
-    const { runTournamentSimulation } = await import('@/lib/prediction/simulation');
-    const fresh = runTournamentSimulation();
+    // Fallback: run simulation with real results
+    const { runSimulationWithRealResults } = await import('@/lib/prediction/simulation');
+    const fresh = runSimulationWithRealResults();
     return NextResponse.json({
       success: true,
       simulations: fresh.simulations,

@@ -8,12 +8,12 @@ import { motion } from 'framer-motion';
 import { Trophy, TrendingUp, Target, Zap } from 'lucide-react';
 import type { Match } from '@/lib/types';
 
-// Generate some "featured" matches from the group stage
+// Real R16 matches (completed + scheduled as of July 5, 2026)
 const FEATURED_MATCHES: Match[] = [
-  { id: 'm1', homeTeamId: 'arg', awayTeamId: 'nga', date: '2026-07-01T00:00:00Z', stage: 'round_of_32', status: 'scheduled', venue: 'MetLife Stadium', city: 'New York' },
-  { id: 'm2', homeTeamId: 'fra', awayTeamId: 'mar', date: '2026-07-02T00:00:00Z', stage: 'round_of_32', status: 'scheduled', venue: 'AT&T Stadium', city: 'Dallas' },
-  { id: 'm3', homeTeamId: 'eng', awayTeamId: 'den', date: '2026-07-03T00:00:00Z', stage: 'round_of_32', status: 'scheduled', venue: 'SoFi Stadium', city: 'Los Angeles' },
-  { id: 'm4', homeTeamId: 'bra', awayTeamId: 'sui', date: '2026-07-04T00:00:00Z', stage: 'round_of_32', status: 'scheduled', venue: 'Arrowhead Stadium', city: 'Kansas City' },
+  { id: 'r16-1', homeTeamId: 'mar', awayTeamId: 'can', homeScore: 3, awayScore: 0, date: '2026-07-04T20:00:00Z', stage: 'round_of_16', status: 'finished', venue: 'AT&T Stadium', city: 'Dallas' },
+  { id: 'r16-2', homeTeamId: 'fra', awayTeamId: 'par', homeScore: 1, awayScore: 0, date: '2026-07-04T16:00:00Z', stage: 'round_of_16', status: 'finished', venue: 'MetLife Stadium', city: 'New York' },
+  { id: 'r16-3', homeTeamId: 'bra', awayTeamId: 'nor', date: '2026-07-05T20:00:00Z', stage: 'round_of_16', status: 'scheduled', venue: 'SoFi Stadium', city: 'Los Angeles' },
+  { id: 'r16-4', homeTeamId: 'mex', awayTeamId: 'eng', date: '2026-07-05T16:00:00Z', stage: 'round_of_16', status: 'scheduled', venue: 'Arrowhead Stadium', city: 'Kansas City' },
 ];
 
 const FEATURES = [

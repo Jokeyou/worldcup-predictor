@@ -32,7 +32,7 @@ export function stageLabel(stage: string): string {
     group: '小组赛',
     round_of_32: '32强',
     round_of_16: '16强',
-    quarter_final: '1/4决赛',
+    quarter_final: '8强',
     semi_final: '半决赛',
     third_place: '季军赛',
     final: '🏆 决赛',
