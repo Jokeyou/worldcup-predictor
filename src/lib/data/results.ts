@@ -51,14 +51,14 @@ export function getMatchResult(stage: string, homeId: string, awayId: string): R
 
 // Real R16 bracket pairs (from actual tournament draw)
 export const R16_PAIRS: [string, string][] = [
-  ['can', 'mar'],   // Canada vs Morocco → Morocco won
-  ['bra', 'nor'],   // Brazil vs Norway (Jul 5)
-  ['par', 'fra'],   // Paraguay vs France → France won
-  ['mex', 'eng'],   // Mexico vs England (Jul 5)
-  ['por', 'esp'],   // Portugal vs Spain (Jul 6)
-  ['usa', 'bel'],   // USA vs Belgium (Jul 6)
-  ['arg', 'egy'],   // Argentina vs Egypt (Jul 7)
-  ['sui', 'col'],   // Switzerland vs Colombia (Jul 7)
+  ['can', 'mar'],   // Canada vs Morocco → 3-0 ✅
+  ['par', 'fra'],   // Paraguay vs France → 0-1 ✅
+  ['bra', 'nor'],   // Brazil vs Norway (Jul 5) ⏳
+  ['mex', 'eng'],   // Mexico vs England (Jul 5) ⏳
+  ['por', 'esp'],   // Portugal vs Spain (Jul 6) ⏳
+  ['usa', 'bel'],   // USA vs Belgium (Jul 6) ⏳
+  ['arg', 'egy'],   // Argentina vs Egypt (Jul 7) ⏳
+  ['sui', 'col'],   // Switzerland vs Colombia (Jul 7) ⏳
 ];
 
 // Check if a team was eliminated in a completed match
