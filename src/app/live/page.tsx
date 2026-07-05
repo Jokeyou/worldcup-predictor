@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { LiveMatchCard } from '@/components/LiveMatchCard';
+import { BracketWheel } from '@/components/BracketWheel';
 import { TEAMS } from '@/lib/data/teams';
 import { RefreshCw, Wifi, WifiOff } from 'lucide-react';
 
@@ -223,6 +224,9 @@ export default function LivePage() {
           </button>
         </div>
       </div>
+
+      {/* 🏟️ 淘汰赛对阵轮盘 */}
+      <BracketWheel />
 
       {/* Status bar */}
       <div className="flex items-center gap-4 mb-6 text-xs text-slate-500">
